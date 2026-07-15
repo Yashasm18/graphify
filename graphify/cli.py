@@ -70,6 +70,11 @@ def _stamped_manifest_files(
     absolute (from detect()), so a raw string comparison never matched and
     every freshly-extracted semantic doc was dropped from the manifest.
     Mirrors the #1890 path normalization in graphify.llm.
+
+    Also checks ``hyperedges``, not just ``nodes``/``edges`` (#1920): a doc
+    whose only output is a hyperedge (a group of 3+ existing concepts it
+    ties together) still counts as extracted, matching how
+    ``llm._response_is_hollow`` already treats hyperedges as valid output.
     """
     root = Path(root)
 
@@ -83,7 +88,7 @@ def _stamped_manifest_files(
             return p
 
     sem_extracted: set[Path] = set()
-    for coll in ("nodes", "edges"):
+    for coll in ("nodes", "edges", "hyperedges"):
         for item in sem_result.get(coll, []):
             sf = item.get("source_file", "")
             if sf:

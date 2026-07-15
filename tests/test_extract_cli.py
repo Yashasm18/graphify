@@ -222,6 +222,28 @@ def test_stamped_manifest_files_normalizes_both_sides(tmp_path):
     assert out["document"] == [str(fresh_doc), str(cached_doc)]
 
 
+def test_stamped_manifest_files_counts_hyperedge_only_coverage(tmp_path):
+    """A doc whose only output is a hyperedge still counts as extracted (#1920):
+    llm._response_is_hollow already treats hyperedges as valid output, so the
+    manifest stamping must agree instead of re-queueing the doc forever."""
+    from graphify.cli import _stamped_manifest_files
+
+    hyperedge_doc = tmp_path / "overview.md"; hyperedge_doc.write_text("# overview")
+    omitted_doc = tmp_path / "omitted.md"; omitted_doc.write_text("# omitted")
+
+    files_by_type = {"document": [str(hyperedge_doc), str(omitted_doc)]}
+    sem_result = {
+        "nodes": [],
+        "edges": [],
+        "hyperedges": [
+            {"id": "h1", "label": "flow", "nodes": ["a", "b", "c"], "source_file": "overview.md"},
+        ],
+    }
+
+    out = _stamped_manifest_files(files_by_type, sem_result, tmp_path)
+    assert out["document"] == [str(hyperedge_doc)]
+
+
 def _code_only_corpus(tmp_path):
     """A corpus with only code — no docs/papers/images."""
     (tmp_path / "auth.py").write_text(
